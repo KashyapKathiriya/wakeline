@@ -27,36 +27,13 @@ To load it from the collector instead, use the tag on the Setup tab and also all
 
 ## TotumForge
 
-1. Copy `w.js` to `public/wakeline.js`.
-2. In `next.config.ts`, add the collector to `connect-src` only:
-   ```ts
-   `connect-src 'self' blob: data: https://wakeline.<you>.workers.dev${isDev ? " ws:" : ""}`,
-   ```
-3. In `src/app/layout.tsx`, inside `<head>`, add the tag above.
-4. Optional: call `window.wakeline?.("tool_run")` where a run succeeds. Send the name only, never input.
-5. Change the Privacy page (below) **in the same commit**, and check the README and home page for claims of no tracking.
+The change is ready on the `wakeline-analytics` branch of totumforge-app, including the new Privacy wording. It does nothing until the build has both variables, so the script, the security policy and the wording turn on together.
 
-Its browser tests fail on any request to another site. They still pass, because the script ignores automated browsers.
+1. Deploy Wakeline ([DEPLOY.md](DEPLOY.md)) and add TotumForge as a site with the domain `totumforge-app.vercel.app`.
+2. In Vercel, add `NEXT_PUBLIC_WAKELINE_URL` (the collector) and `NEXT_PUBLIC_WAKELINE_SITE` (the id from the Setup tab) for Production.
+3. Merge the branch into `main`.
 
-Shared settings live after `#`, which the script never reads.
-
-### Privacy page wording
-
-The page now says "There is no account and no tracking" and "The site sets no cookies and runs no analytics or advertising scripts". Both stop being true.
-
-Replace the lead with:
-
-> Your files and text are processed on your device. There is no account, no cookies and no advertising.
-
-Replace the "Cookies and analytics" section with:
-
-> **Visit statistics**
->
-> The site sets no cookies and runs no advertising. It counts visits with Wakeline, which its author runs. For each page it records the address without anything after `?` or `#`, the site that referred you, any campaign label in the link, your country, your kind of device, browser and system, how long the page was on screen, how far you scrolled, how fast it loaded, and the site an outside link led to. It does not read what you type, your files or their names.
->
-> Your IP address is not stored. It is used to make a code for the day, with a random key that is deleted within two days, so visits on different days cannot be linked. Single visits are deleted after 30 days; totals are kept. Cloudflare processes this data. If your browser sends Do Not Track or Global Privacy Control, you are not counted.
-
-This is a plain description, not legal advice.
+To turn it off again, remove the variables and redeploy.
 
 ## Portfolio (GitHub Pages)
 
