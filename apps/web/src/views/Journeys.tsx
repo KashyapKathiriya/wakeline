@@ -2,10 +2,11 @@ import type { Journeys as Data, Range } from "@wakeline/shared";
 import { useState } from "react";
 import { useData } from "../api.ts";
 import { useWidth } from "../components/Chart.tsx";
-import { Empty, Problem, Skeleton } from "../components/ui.tsx";
+import { Empty, Problem, RangePicker, Skeleton } from "../components/ui.tsx";
 import { num, share } from "../format.ts";
+import { WHEN } from "../components/Headline.tsx";
 
-const NODE = 8, GAP = 26, HEIGHT = 420, HEAD = 34;
+const NODE = 8, GAP = 26, HEIGHT = 520, HEAD = 34;
 
 /** Columns are steps within a visit; ribbons are how many visits went from one page to the next. */
 function layout(data: Data, width: number) {
@@ -39,7 +40,7 @@ function layout(data: Data, width: number) {
   return { nodes: nodes.flat(), ribbons };
 }
 
-export function Journeys({ site, range }: { site: string; range: Range }) {
+export function Journeys({ site, range, onRange }: { site: string; range: Range; onRange: (r: Range) => void }) {
   const { data, error, reload } = useData<Data>(`/api/sites/${site}/journeys?range=${range}`);
   const [ref, width] = useWidth<HTMLDivElement>();
   const [focus, setFocus] = useState<{ step: number; key: string } | null>(null);
@@ -51,9 +52,13 @@ export function Journeys({ site, range }: { site: string; range: Range }) {
     !focus || (l.step === focus.step && l.from === focus.key) || (l.step === focus.step - 1 && l.to === focus.key);
 
   return (
-    <section className="panel">
-      <header><h2>Where visits go</h2><span className="unit">{range === "90d" || range === "12m" ? "Last 30 days" : data ? `${num(data.sessions)} visits` : ""}</span></header>
-      <p className="hint">The first four pages of each visit. Choose a page to see where people went next and how many left.</p>
+    <>
+    <div className="hero">
+      <h1 className="headline">{data?.sessions ? <>Follow <em>{num(data.sessions)} {data.sessions === 1 ? "visit" : "visits"}</em> from the first page to the fourth.</> : "Where visits go."}</h1>
+      <RangePicker value={range} onChange={onRange} />
+    </div>
+    <section className="block">
+      <header><h2>Page to page</h2><p>Choose a page to see where people went next and how many left. {range === "90d" || range === "12m" ? "Last 30 days." : `Counted ${WHEN[range]}.`}</p></header>
       {error && <Problem message={error} retry={reload} />}
       <div ref={ref} className="scroll-x">
         {!data && !error && <Skeleton height={HEIGHT} />}
@@ -89,5 +94,6 @@ export function Journeys({ site, range }: { site: string; range: Range }) {
         </div>
       )}
     </section>
+    </>
   );
 }

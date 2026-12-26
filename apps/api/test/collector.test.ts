@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import app_, { app } from "../src/index.ts";
 import { DAY, dayOf, type Env } from "../src/env.ts";
 import { ingest, type Beacon, type Client } from "../src/ingest.ts";
-import { funnelCounts, journeys, speed, stats } from "../src/queries.ts";
+import { flow, funnelCounts, journeys, speed, stats } from "../src/queries.ts";
 import { maintain } from "../src/rollup.ts";
 import { testDb } from "./d1.ts";
 
@@ -118,6 +118,16 @@ describe("reading", () => {
     const steps = [{ type: "page", value: "/" }, { type: "page", value: "/tools/json" }, { type: "event", value: "tool_run" }] as const;
     expect(await funnelCounts(env.DB, "site1", [...steps], "7d", NOON)).toEqual([2, 1, 1]);
     expect(await funnelCounts(env.DB, "site1", [...steps].reverse(), "7d", NOON)).toEqual([1, 0, 0]);
+  });
+  it("traces visits from source to landing page to outcome, and splits days by country", async () => {
+    await traffic(NOON);
+    const f = await flow(env.DB, "site1", "7d", {}, NOON);
+    expect(f.visits).toBe(2);
+    expect(f.paths).toContainEqual({ source: "GitHub", page: "/", outcome: "acted", count: 1 });
+    expect(f.paths).toContainEqual({ source: "newsletter", page: "/", outcome: "left", count: 1 });
+    expect((await flow(env.DB, "site1", "7d", { country: "DE" }, NOON)).visits).toBe(1);
+    const s = await stats(env.DB, "site1", "7d", {}, NOON + 10_000);
+    expect(s.split.country.map((c) => [c.key, c.values.at(-1)]).sort()).toEqual([["DE", 1], ["IN", 1]]);
   });
   it("reports the 75th percentile", async () => {
     for (const [i, lcp] of [1000, 2000, 3000, 9000].entries()) {

@@ -1,6 +1,6 @@
 // The only place raw rows are turned into numbers. Live queries and the nightly rollup both use it,
 // so a day reads the same before and after it is rolled up.
-import { FILTERS, type Dim, type Filters, type Totals } from "@wakeline/shared";
+import { FILTERS, type Dim, type Filters, type Flow, type Totals } from "@wakeline/shared";
 
 export interface DayTotals extends Totals { day: string; }
 export interface DimRow { day: string; dim: Dim; key: string; visitors: number; views: number; }
@@ -61,4 +61,19 @@ export async function dimRows(db: D1Database, site: string, from: string, to: st
     ).bind(...values),
   ));
   return batches.flatMap((b) => b.results);
+}
+
+export async function flowRows(db: D1Database, site: string, from: string, to: string, filters: Filters = {}): Promise<Flow["paths"]> {
+  const { sql, values } = base(site, from, to, filters);
+  const { results } = await db.prepare(
+    `${sql},
+    s AS (SELECT day, session, count(*) AS views, max(CASE WHEN first = 1 THEN path END) AS page, max(source) AS source FROM h GROUP BY day, session),
+    acted AS (SELECT DISTINCT day, session FROM e WHERE name != 'outbound')
+    SELECT s.source AS source, s.page AS page,
+      CASE WHEN a.session IS NOT NULL THEN 'acted' WHEN s.views > 1 THEN 'explored' ELSE 'left' END AS outcome, count(*) AS count
+    FROM s LEFT JOIN acted a ON a.day = s.day AND a.session = s.session
+    WHERE s.page IS NOT NULL
+    GROUP BY 1, 2, 3 ORDER BY count DESC LIMIT 2000`,
+  ).bind(...values).all<Flow["paths"][number]>();
+  return results;
 }

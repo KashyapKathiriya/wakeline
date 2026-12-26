@@ -24,6 +24,16 @@ export interface Totals {
 export interface Point extends Totals { at: string; }
 export interface Row { key: string; visitors: number; views: number; }
 export interface Note { id: string; day: string; text: string; }
+/** Visitors per day for the biggest countries or sources, lined up with `series`. */
+export interface Split { key: string; values: number[]; }
+
+/** Visits from where they came, through the page they landed on, to what happened. */
+export interface Flow {
+  visits: number;
+  paths: { source: string; page: string; outcome: Outcome; count: number }[];
+}
+export type Outcome = "acted" | "explored" | "left";
+
 export interface Insight { kind: "up" | "down" | "new" | "warn"; text: string; }
 
 export interface Stats {
@@ -33,6 +43,10 @@ export interface Stats {
   totals: Totals; previous: Totals | null;
   series: Point[]; previousSeries: number[] | null;
   dims: Record<Dim, Row[]>;
+  /** Empty for "today", which is shown by the hour. */
+  split: { country: Split[]; source: Split[] };
+  /** Visitors by country and source in the period before, for the change beside each. */
+  before: { country: Row[]; source: Row[] } | null;
   notes: Note[]; insights: Insight[];
 }
 

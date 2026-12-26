@@ -6,12 +6,16 @@ Cookie-free analytics for your own sites: one small script, a collector on Cloud
 
 *The screenshots show made-up data from `pnpm --filter @wakeline/api seed`.*
 
+- **Countries** on a map, ranked, and split day by day. Click one to see only its visitors.
+- **Flow** from source to landing page to what the visit did.
 - **All sites at once**, then each site: visitors, visits, views, bounce rate and time on screen, compared with the period before.
 - **Click any row to filter** by page, source, country, device, browser or system.
 - **Journeys** shows the first four pages of each visit and where people leave.
 - **Funnels** counts how many visits reach each step in order.
 - **Speed** reports Core Web Vitals from real visits, per page.
 - **Live** view, dated notes on the chart, plain-language "what changed" lines, and an optional public dashboard per site.
+
+![Visitors by country](docs/countries.png)
 
 ![Journeys](docs/journeys.png)
 

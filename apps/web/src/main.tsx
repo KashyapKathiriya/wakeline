@@ -1,4 +1,5 @@
-import "@fontsource-variable/roboto-flex";
+import "@fontsource-variable/literata";
+import "@fontsource-variable/onest";
 import "@fontsource-variable/fira-code";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

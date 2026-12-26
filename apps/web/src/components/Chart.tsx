@@ -22,6 +22,20 @@ function ticks(max: number) {
   return Array.from({ length: Math.ceil(Math.max(max, 1) / step) + 1 }, (_, i) => i * step);
 }
 
+/** A monotone cubic: it bends between the points without rising above or dipping below them. */
+function smooth(p: number[][]) {
+  if (p.length < 2) return p.length ? `M${p[0]![0]},${p[0]![1]}` : "";
+  const slope = p.slice(1).map((q, i) => (q[1]! - p[i]![1]!) / (q[0]! - p[i]![0]! || 1));
+  const m = p.map((_, i) => {
+    const a = slope[i - 1] ?? slope[0]!, b = slope[i] ?? slope.at(-1)!;
+    return a * b <= 0 ? 0 : (2 * a * b) / (a + b);
+  });
+  return p.slice(1).reduce((d, q, i) => {
+    const step = (q[0]! - p[i]![0]!) / 3;
+    return `${d}C${(p[i]![0]! + step).toFixed(1)},${(p[i]![1]! + m[i]! * step).toFixed(1)} ${(q[0]! - step).toFixed(1)},${(q[1]! - m[i + 1]! * step).toFixed(1)} ${q[0]!.toFixed(1)},${q[1]!.toFixed(1)}`;
+  }, `M${p[0]![0]!.toFixed(1)},${p[0]![1]!.toFixed(1)}`);
+}
+
 interface Props { points: Point[]; values: number[]; previous: number[] | null; label: string; isTime?: boolean; notes: Note[]; }
 
 export function Chart({ points, values, previous, label, isTime, notes }: Props) {
@@ -33,7 +47,7 @@ export function Chart({ points, values, previous, label, isTime, notes }: Props)
   const inner = Math.max(width - left - right, 1);
   const x = (i: number) => left + (points.length === 1 ? inner / 2 : (i / (points.length - 1)) * inner);
   const y = (v: number) => top + (1 - v / max) * (height - top - bottom);
-  const line = (series: number[]) => series.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
+  const line = (series: number[]) => smooth(series.map((v, i) => [x(i), y(v)]));
   const format = isTime ? time : num;
   const every = Math.max(1, Math.ceil(points.length / Math.max(2, Math.floor(inner / 76))));
   const nearest = (px: number) => Math.max(0, Math.min(points.length - 1, Math.round(((px - left) / inner) * (points.length - 1))));
@@ -101,18 +115,19 @@ export function Chart({ points, values, previous, label, isTime, notes }: Props)
 
 export function Spark({ values }: { values: number[] }) {
   const max = Math.max(...values, 1);
-  const d = values.map((v, i) => `${i ? "L" : "M"}${((i / Math.max(values.length - 1, 1)) * 156 + 2).toFixed(1)},${(34 - (v / max) * 30).toFixed(1)}`).join("");
-  return <svg className="spark" viewBox="0 0 160 36" preserveAspectRatio="none" aria-hidden="true"><path d={d} /></svg>;
+  const area = values.map((v, i) => `${i ? "L" : "M"}${((i / Math.max(values.length - 1, 1)) * 156 + 2).toFixed(1)},${(34 - (v / max) * 30).toFixed(1)}`).join("");
+  return <svg className="spark" viewBox="0 0 160 36" preserveAspectRatio="none" aria-hidden="true"><path d={`${area}L158,36L2,36Z`} className="under" /><path d={area} /></svg>;
 }
 
-/** Visitors per day, one segment for each site. A site keeps its colour whatever the range shows. */
-export function Stacked({ labels, series }: { labels: string[]; series: { name: string; values: number[] }[] }) {
+/** Visitors per day in segments. `slot` picks a segment's colour; without it, the order does. */
+export function Stacked({ labels, series, by = "site" }: { labels: string[]; series: { name: string; values: number[]; slot?: number }[]; by?: string }) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const [at, setAt] = useState<number | null>(null);
   // Eight colours at most; further sites are summed rather than given an invented hue.
   const shown = series.length > 8
-    ? [...series.slice(0, 7), { name: "Other sites", values: labels.map((_, i) => series.slice(7).reduce((n, s) => n + s.values[i]!, 0)) }]
+    ? [...series.slice(0, 7), { name: "Other sites", slot: 0, values: labels.map((_, i) => series.slice(7).reduce((n, s) => n + s.values[i]!, 0)) }]
     : series;
+  const cls = (i: number) => `s${shown[i]!.slot ?? i + 1}`;
   const totals = labels.map((_, i) => shown.reduce((n, s) => n + (s.values[i] ?? 0), 0));
   const height = 230, left = 46, right = 12, top = 10, bottom = 26;
   const scale = ticks(Math.max(...totals, 0));
@@ -126,9 +141,9 @@ export function Stacked({ labels, series }: { labels: string[]; series: { name: 
 
   return (
     <div ref={ref} className="chart">
-      <div className="legend">{shown.map((s, i) => <span key={s.name}><i className={`swatch s${i + 1}`} />{s.name}</span>)}</div>
+      <div className="legend">{shown.map((s, i) => <span key={s.name}><i className={`swatch ${cls(i)}`} />{s.name}</span>)}</div>
       {width > 0 && (
-        <svg width={width} height={height} role="img" aria-label="Visitors over time by site. Use left and right arrow keys to read each column." tabIndex={0}
+        <svg width={width} height={height} role="img" aria-label={`Visitors over time by ${by}. Use left and right arrow keys to read each column.`} tabIndex={0}
           onPointerMove={(e) => setAt(Math.max(0, Math.min(labels.length - 1, Math.floor((e.clientX - e.currentTarget.getBoundingClientRect().left - left) / slot))))}
           onPointerLeave={() => setAt(null)} onBlur={() => setAt(null)}
           onKeyDown={(e) => {
@@ -151,7 +166,7 @@ export function Stacked({ labels, series }: { labels: string[]; series: { name: 
                   if (!value) return null;
                   const from = y(sum), to = y((sum += value));
                   // A 2px gap in the surface colour separates the segments.
-                  return <rect key={s.name} className={`s${k + 1}`} x={x(i)} y={to} width={bar} height={Math.max(from - to - (bar > 4 ? 2 : 1), 1)} rx={sum === totals[i] ? Math.min(3, bar / 2) : 0} />;
+                  return <rect key={s.name} className={cls(k)} x={x(i)} y={to} width={bar} height={Math.max(from - to - (bar > 4 ? 2 : 1), 1)} rx={sum === totals[i] ? Math.min(3, bar / 2) : 0} />;
                 })}
                 {i % every === 0 && <text x={i === 0 ? x(i) : x(i) + bar / 2} y={height - 6} textAnchor={i === 0 ? "start" : "middle"} className="tick">{day(label)}</text>}
               </g>
@@ -162,12 +177,12 @@ export function Stacked({ labels, series }: { labels: string[]; series: { name: 
       {hovered !== null && (
         <div className="tooltip" style={{ left: Math.min(Math.max(x(hovered) - 80, 0), width - 176), top: 8 }} aria-live="polite">
           <b>{day(labels[hovered]!, true)}</b>
-          {shown.map((s, i) => <span key={s.name}><i className={`swatch s${i + 1}`} />{s.name}<em>{num(s.values[hovered] ?? 0)}</em></span>)}
+          {shown.map((s, i) => <span key={s.name}><i className={`swatch ${cls(i)}`} />{s.name}<em>{num(s.values[hovered] ?? 0)}</em></span>)}
           <span className="tip-note">Total<em>{num(totals[hovered]!)}</em></span>
         </div>
       )}
       <div className="sr-only"><table>
-        <caption>Visitors by date and site</caption>
+        <caption>Visitors by date and {by}</caption>
         <thead><tr><th scope="col">Date</th>{shown.map((s) => <th scope="col" key={s.name}>{s.name}</th>)}</tr></thead>
         <tbody>{labels.map((l, i) => <tr key={l}><th scope="row">{l}</th>{shown.map((s) => <td key={s.name}>{s.values[i]}</td>)}</tr>)}</tbody>
       </table></div>

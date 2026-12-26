@@ -32,7 +32,7 @@ export function List({ tabs, dims, filters, onFilter }: Props) {
   const name = (key: string) => (tab === "country" ? country(key) : key);
 
   return (
-    <section className="panel list">
+    <section className="block list">
       <header>
         {tabs.length > 1 ? (
           <div className="tabs" role="group" aria-label="Show">

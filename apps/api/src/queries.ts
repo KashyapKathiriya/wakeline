@@ -1,9 +1,9 @@
 import {
   DIMS, RANGES, RAW_DAYS, VITALS,
-  type Dim, type Filters, type Funnel, type FunnelStep, type Journeys, type Live, type Note, type Point,
-  type Range, type Row, type Speed, type Stats, type Totals, type Vital,
+  type Dim, type Filters, type Flow, type Funnel, type FunnelStep, type Journeys, type Live, type Note, type Point,
+  type Range, type Row, type Speed, type Split, type Stats, type Totals, type Vital,
 } from "@wakeline/shared";
-import { dayTotals, dimRows, type DayTotals, type DimRow } from "./aggregate.ts";
+import { dayTotals, dimRows, flowRows, type DayTotals, type DimRow } from "./aggregate.ts";
 import { addDays, DAY, dayOf } from "./env.ts";
 import { insights } from "./insights.ts";
 import { rolledThrough } from "./rollup.ts";
@@ -49,6 +49,26 @@ function ranked(dims: DimRow[]): Record<Dim, Row[]> {
 }
 
 const total = (days: DayTotals[]) => days.reduce((sum, d) => add(sum, d), zero());
+
+/** The five biggest of a dimension, day by day. */
+function splitByDay(rows: DimRow[], dim: "country" | "source", top: Row[], from: string, length: number): Split[] {
+  return top.slice(0, 5).map(({ key }) => {
+    const values = new Array<number>(length).fill(0);
+    for (const row of rows) {
+      if (row.dim !== dim || row.key !== key) continue;
+      const i = Math.round((Date.parse(row.day) - Date.parse(from)) / DAY);
+      if (i >= 0 && i < length) values[i] = row.visitors;
+    }
+    return { key, values };
+  });
+}
+
+/** Visits from source to landing page to outcome, over at most the raw window. */
+export async function flow(db: D1Database, site: string, range: Range, filters: Filters, now = Date.now()): Promise<Flow> {
+  const { from, to } = window_(range, now, true);
+  const paths = await flowRows(db, site, from, to, filters);
+  return { visits: paths.reduce((n, p) => n + p.count, 0), paths };
+}
 
 export function window_(range: Range, now: number, filtered = false) {
   const wanted = RANGES[range];
@@ -97,6 +117,11 @@ export async function stats(db: D1Database, site: string, range: Range, filters:
 
   return {
     range, from, to, clamped, totals, previous, series, previousSeries, dims, notes,
+    split: range === "today" ? { country: [], source: [] } : {
+      country: splitByDay(current.dims, "country", dims.country, from, length),
+      source: splitByDay(current.dims, "source", dims.source, from, length),
+    },
+    before: previous && beforeDims ? { country: beforeDims.country, source: beforeDims.source } : null,
     insights: filtered || range === "today" ? []
       : insights(totals, previous, dims.source, beforeDims?.source ?? [], dims.page, beforeDims?.page ?? []),
   };

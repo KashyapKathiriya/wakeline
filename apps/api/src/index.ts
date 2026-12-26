@@ -6,7 +6,7 @@ import { login, signedIn } from "./auth.ts";
 import { randomHex } from "./crypto.ts";
 import type { Env } from "./env.ts";
 import { ingest, type Beacon } from "./ingest.ts";
-import { funnelCounts, funnels, journeys, live, speed, stats, summary } from "./queries.ts";
+import { flow, funnelCounts, funnels, journeys, live, speed, stats, summary } from "./queries.ts";
 import { maintain } from "./rollup.ts";
 
 type App = { Bindings: Env; Variables: { owner: boolean; site: SiteRow } };
@@ -108,14 +108,16 @@ site.use("*", async (c, next) => {
   await next();
 });
 
-site.get("/stats", async (c) => {
+function filtersOf(c: Context<App>): Filters {
   const filters: Filters = {};
   for (const key of FILTERS) {
     const value = c.req.query(key);
     if (value) filters[key] = value.slice(0, 200);
   }
-  return c.json(await stats(c.env.DB, c.var.site.id, range(c), filters));
-});
+  return filters;
+}
+site.get("/stats", async (c) => c.json(await stats(c.env.DB, c.var.site.id, range(c), filtersOf(c))));
+site.get("/flow", async (c) => c.json(await flow(c.env.DB, c.var.site.id, range(c), filtersOf(c))));
 site.get("/live", async (c) => c.json(await live(c.env.DB, c.var.site.id)));
 site.get("/journeys", async (c) => c.json(await journeys(c.env.DB, c.var.site.id, range(c))));
 site.get("/speed", async (c) => c.json(await speed(c.env.DB, c.var.site.id, range(c))));

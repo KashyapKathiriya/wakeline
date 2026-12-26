@@ -1,5 +1,11 @@
 # Design
 
+## Look
+
+The dashboard leads with a sentence that says what happened, in Literata, on one white sheet beside the list of sites. Interface text is Onest, code and paths Fira Code. Teal is the one accent; charts use five series colours, checked for colour-blind separation in both themes, and a source keeps its colour while filters change its rank.
+
+The map is a grid of dots, each tagged with its country, drawn once by `pnpm --filter @wakeline/web world` from Natural Earth data (public domain). The output is committed, so the dashboard loads nothing from another site.
+
 ## Counting without cookies
 
 A visitor is `HMAC(salt of the day, site, IP, user agent)`. The salt is random, kept in the database and deleted within two days, after which the hashes cannot be recomputed from an address.

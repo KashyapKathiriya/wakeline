@@ -37,7 +37,8 @@ export function Setup({ site, onChanged, onDeleted }: { site: Site; onChanged: (
   const snippet = `<script defer src="${API}/w.js" data-site="${site.id}"></script>`;
   return (
     <>
-      <section className="panel">
+      <div className="hero"><h1 className="headline">One line starts counting <em>{site.name}</em>.</h1></div>
+      <section className="block">
         <header><h2>Add the script</h2></header>
         <p className="hint">Put this before <code>&lt;/head&gt;</code> on every page of the site.</p>
         <div className="code">
@@ -51,12 +52,12 @@ export function Setup({ site, onChanged, onDeleted }: { site: Site; onChanged: (
           <div><dt>Strict content policy</dt><dd>Allow <code>{API}</code> in <code>script-src</code> and <code>connect-src</code>.</dd></div>
         </dl>
       </section>
-      <section className="panel">
+      <section className="block">
         <header><h2>What is collected</h2></header>
         <p className="prose">The page path without its query or fragment, the referring host, <code>utm_source</code> and <code>utm_campaign</code>, the country, the device, browser and system family, time on screen, scroll depth, load timings, outbound link hosts and the event names you send. No cookies, no stored addresses, nothing typed into the page. Visitors who send Do Not Track or Global Privacy Control are not counted.</p>
       </section>
-      <section className="panel"><header><h2>Site details</h2></header><SiteForm site={site} onSaved={onChanged} /></section>
-      <section className="panel danger">
+      <section className="block"><header><h2>Site details</h2></header><SiteForm site={site} onSaved={onChanged} /></section>
+      <section className="block danger">
         <header><h2>Delete this site</h2></header>
         <p className="hint">This erases all of its data. To confirm, type <b>{site.name}</b>.</p>
         <div className="inline">

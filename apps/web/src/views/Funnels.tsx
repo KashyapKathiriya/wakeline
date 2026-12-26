@@ -1,12 +1,12 @@
 import type { Funnel, FunnelStep, Range, Stats } from "@wakeline/shared";
 import { useState, type FormEvent } from "react";
 import { request, useData } from "../api.ts";
-import { Empty, Problem, Skeleton } from "../components/ui.tsx";
+import { Empty, Problem, RangePicker, Skeleton } from "../components/ui.tsx";
 import { num, share } from "../format.ts";
 
 const blank = (): FunnelStep => ({ type: "page", value: "" });
 
-export function Funnels({ site, range, owner }: { site: string; range: Range; owner: boolean }) {
+export function Funnels({ site, range, owner, onRange }: { site: string; range: Range; owner: boolean; onRange: (r: Range) => void }) {
   const { data, error, reload } = useData<Funnel[]>(`/api/sites/${site}/funnels?range=${range}`);
   const seen = useData<Stats>(owner ? `/api/sites/${site}/stats?range=30d` : null);
   const [steps, setSteps] = useState<FunnelStep[]>([blank(), blank()]);
@@ -24,37 +24,45 @@ export function Funnels({ site, range, owner }: { site: string; range: Range; ow
 
   return (
     <>
+      <div className="hero">
+        <h1 className="headline">See how far visits get, and where people give up.</h1>
+        <RangePicker value={range} onChange={onRange} />
+      </div>
       {error && <Problem message={error} retry={reload} />}
       {!data && !error && <Skeleton />}
       {data?.length === 0 && (
-        <section className="panel"><Empty title="No funnels yet">
+        <section className="block"><Empty title="No funnels yet">
           A funnel counts how many visits reach each step in order, so you can see where people give up.
         </Empty></section>
       )}
       {data?.map((f) => {
         const first = f.counts[0] ?? 0;
         return (
-          <section className="panel funnel" key={f.id}>
+          <section className="block funnel" key={f.id}>
             <header>
               <h2>{f.name}</h2>
               <span className="unit">{share(f.counts.at(-1) ?? 0, first)} finish{(range === "90d" || range === "12m") && ", last 30 days"}</span>
               {owner && <button type="button" className="quiet" onClick={async () => { await request(`/api/sites/${site}/funnels/${f.id}`, "DELETE"); reload(); }}>Delete</button>}
             </header>
-            <ol>
-              {f.steps.map((s, i) => (
-                <li key={i}>
-                  <span className="label"><span className="mono">{s.value}</span><small>{s.type}</small></span>
-                  <span className="track"><i style={{ width: first ? `${(f.counts[i]! / first) * 100}%` : 0 }} /></span>
-                  <b>{num(f.counts[i]!)}</b>
-                  <em>{i === 0 ? "" : f.counts[i - 1] ? `${share(f.counts[i - 1]! - f.counts[i]!, f.counts[i - 1]!)} lost` : "–"}</em>
-                </li>
-              ))}
+            <ol tabIndex={0} aria-label={`Steps of ${f.name}`}>
+              {f.steps.map((s, i) => {
+                const height = (n: number) => (first ? (n / first) * 100 : 0);
+                const now = height(f.counts[i]!), was = i ? height(f.counts[i - 1]!) : now;
+                return (
+                  <li key={i}>
+                    <b>{num(f.counts[i]!)}</b>
+                    <em>{i === 0 ? "started" : f.counts[i - 1] ? `${share(f.counts[i - 1]! - f.counts[i]!, f.counts[i - 1]!)} lost` : "–"}</em>
+                    <span className="shape" aria-hidden="true"><i style={{ clipPath: `polygon(0 ${100 - was}%, 38% ${100 - now}%, 100% ${100 - now}%, 100% 100%, 0 100%)` }} /></span>
+                    <span className="label"><span className="mono">{s.value}</span><small>{s.type}</small></span>
+                  </li>
+                );
+              })}
             </ol>
           </section>
         );
       })}
       {owner && (
-        <section className="panel">
+        <section className="block">
           <header><h2>New funnel</h2></header>
           <form onSubmit={save} className="stack">
             <label>Name<input value={name} onChange={(e) => setName(e.target.value)} placeholder="Finds a tool and uses it" maxLength={60} required /></label>
