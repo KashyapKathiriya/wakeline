@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "wakeline",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-09-01",
+  "assets": { "directory": "public" },
+  // Replace database_id with the one `wrangler d1 create wakeline` prints.
+  "d1_databases": [{ "binding": "DB", "database_name": "wakeline", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }],
+  "triggers": { "crons": ["7 * * * *"] },
+  // The dashboard's address. Separate several with commas.
+  "vars": { "DASHBOARD_ORIGINS": "http://localhost:5173" },
+  // Request logs would keep visitor addresses, which the privacy wording says are not stored.
+  "observability": { "enabled": false }
+}

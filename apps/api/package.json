@@ -1,0 +1,23 @@
+{
+  "name": "@wakeline/api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler d1 migrations apply wakeline --local && wrangler dev --test-scheduled",
+    "seed": "node scripts/seed.mjs > .wrangler/seed.sql && wrangler d1 execute wakeline --local --file .wrangler/seed.sql && curl -s \"http://localhost:8787/__scheduled?cron=7+*+*+*+*\"",
+    "migrate": "wrangler d1 migrations apply wakeline --remote",
+    "deploy": "pnpm --filter @wakeline/tracker build && wrangler deploy",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@wakeline/shared": "workspace:*",
+    "hono": "^5.0.6"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261223.1",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "wrangler": "^4.177.0"
+  }
+}

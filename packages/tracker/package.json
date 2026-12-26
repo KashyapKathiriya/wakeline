@@ -1,0 +1,17 @@
+{
+  "name": "@wakeline/tracker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/wakeline.ts --bundle --minify --format=iife --target=es2020 --outfile=../../apps/api/public/w.js",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@wakeline/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2"
+  }
+}
