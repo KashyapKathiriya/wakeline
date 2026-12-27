@@ -14,6 +14,12 @@ type SiteRow = { id: string; name: string; domains: string; public: number };
 
 export const app = new Hono<App>();
 
+// Nothing the collector answers with belongs in search results.
+app.use("*", async (c, next) => {
+  await next();
+  c.header("X-Robots-Tag", "noindex, nofollow");
+});
+
 // ---- collector: open to the tracked sites, answers 204 whatever happens ----
 app.post("/e", bodyLimit({ maxSize: 2048, onError: (c) => c.body(null, 413) }), async (c) => {
   const origin = c.req.header("origin") ?? "";
